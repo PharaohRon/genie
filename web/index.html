@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Genie</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#">
+    <svg viewBox="0 0 40 24" aria-hidden="true"><path d="M2 8c5 0 7 1 9 4h17c4 0 5-4 10-4-1 7-6 11-13 12v2H14v-2C8 19 6 13 2 8Zm14 2c0-3 2-5 4-5s4 2 4 5Zm4-6a1.6 1.6 0 1 1 0-3.2 1.6 1.6 0 0 1 0 3.2Z"/></svg>
+    Genie
+  </a>
+  <p>See how a website groups, hooks and ranks people.</p>
+</header>
+
+<form id="start" class="ask">
+  <label for="url">Website address</label>
+  <div class="row">
+    <input id="url" name="url" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="example.com/products" required>
+    <button type="submit">Scan</button>
+  </div>
+  <fieldset>
+    <legend>How closely to look</legend>
+    <label><input type="radio" name="depth" value="full" checked> Compare visitors <span>16 visits, as five kinds of people</span></label>
+    <label><input type="radio" name="depth" value="quick"> Quick look <span>1 visit, no comparison</span></label>
+  </fieldset>
+  <details>
+    <summary>Page behind a login?</summary>
+    <p>Open it in your own browser, open developer tools, go to Network and reload. Save the traffic as a HAR file and upload it here. Genie strips passwords, tokens and emails before it saves anything.</p>
+    <label class="file">Choose HAR file <input id="har" type="file" accept=".har,application/json"></label>
+  </details>
+  <p id="error" class="error" role="alert" hidden></p>
+</form>
+
+<div class="layout">
+  <nav aria-label="Scans"><h2>Scans</h2><ul id="scans"></ul></nav>
+  <main id="report" aria-live="polite"></main>
+</div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

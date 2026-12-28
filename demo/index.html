@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lantern Lane</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; margin: 0; color: #2b2118; background: #fbf6ee; }
+  header { padding: 20px 24px; background: #2b2118; color: #fbf6ee; }
+  header h1 { margin: 0; font-size: 24px; }
+  .deal { padding: 10px 24px; background: #f2b544; }
+  #items { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; padding: 24px; }
+  .card { background: #fff; border: 1px solid #e4d9c8; border-radius: 8px; padding: 16px; min-height: 150px; }
+  .card h2 { font-size: 17px; margin: 0 0 8px; }
+  .card p { margin: 0; }
+  dialog { border: 0; border-radius: 10px; padding: 24px; max-width: 320px; box-shadow: 0 10px 40px #0005; }
+</style>
+</head>
+<body>
+<header><h1>Lantern Lane</h1><p id="streak"></p></header>
+<p class="deal">Flash sale ends in <strong id="clock">14:59</strong></p>
+<main id="items"></main>
+<dialog id="offer" aria-label="Offer"><p>10% off your first order. Leave your email to unlock it.</p><input type="email" aria-label="Email"> <button>Send it</button></dialog>
+<script src="shop.js"></script>
+</body>
+</html>

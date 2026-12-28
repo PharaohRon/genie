@@ -1,0 +1,7 @@
+node_modules/
+*.har
+/data/
+.terraform/
+*.tfstate*
+.coder/
+.terraform.lock.hcl
