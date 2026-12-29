@@ -1,7 +1,7 @@
 // Reads a HAR file: a recording of page traffic saved from browser dev tools.
 // This is how Genie looks at pages behind a login without ever seeing the login.
 
-import { chromium } from 'playwright';
+import { launch } from './browser.js';
 import { analyze } from './analyze/index.js';
 import { buildRequest, inlineJson, siteOf } from './capture.js';
 import { UserError } from './netguard.js';
@@ -46,7 +46,7 @@ export function harToVisit(har) {
 
 /** Draw the recorded page with scripts and network off, to read its lists and words. */
 async function draw(html) {
-  const browser = await chromium.launch();
+  const browser = await launch();
   try {
     const context = await browser.newContext({ javaScriptEnabled: false });
     await context.route('**/*', (route) => route.abort());

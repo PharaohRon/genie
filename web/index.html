@@ -3,8 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Genie</title>
-<link rel="icon" href="data:,">
+<title>Genie: see how a website groups, hooks and ranks people</title>
+<meta name="description" content="Genie opens a web page as five kinds of visitor and shows who gets what, what brings people back, and how lists are ranked.">
+<meta property="og:title" content="Genie">
+<meta property="og:description" content="See how a website groups, hooks and ranks people.">
+<link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -29,9 +32,14 @@
   </fieldset>
   <details>
     <summary>Page behind a login?</summary>
-    <p>Open it in your own browser, open developer tools, go to Network and reload. Save the traffic as a HAR file and upload it here. Genie strips passwords, tokens and emails before it saves anything.</p>
+    <p>Open it in your own browser, open developer tools, go to Network and reload. Save the traffic as a HAR file and upload it here. Your browser removes cookies and other login headers before it sends the recording.</p>
     <label class="file">Choose HAR file <input id="har" type="file" accept=".har,application/json"></label>
   </details>
+  <div id="lock" class="lock" hidden>
+    <label for="code">Genie access code</label>
+    <input id="code" type="text" autocomplete="off" spellcheck="false" aria-describedby="code-note">
+    <p id="code-note">You get this from the person who runs this Genie. It is not your login for any website.</p>
+  </div>
   <p id="error" class="error" role="alert" hidden></p>
 </form>
 
@@ -39,6 +47,10 @@
   <nav aria-label="Scans"><h2>Scans</h2><ul id="scans"></ul></nav>
   <main id="report" aria-live="polite"></main>
 </div>
+
+<footer>
+  <p>Genie reads only what a site sends to its visitors. Reports are saved in this browser and nowhere else. <a href="https://github.com/PharaohRon/genie">See the code on GitHub</a>.</p>
+</footer>
 <script type="module" src="app.js"></script>
 </body>
 </html>

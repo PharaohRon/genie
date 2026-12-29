@@ -3,12 +3,14 @@
 
 import assert from 'node:assert/strict';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
-import { chromium } from 'playwright';
+import { chromium } from 'playwright-core';
 import { createDemo, TRUTH } from '../demo/server.js';
 import { analyzeHar } from '../src/har.js';
+import { startGuard } from '../src/netguard.js';
 import { scan } from '../src/scan.js';
 import { createApp } from '../src/server.js';
 
@@ -19,7 +21,7 @@ before(async () => {
   dir = await mkdtemp(join(tmpdir(), 'genie-'));
   shop = createDemo();
   shopUrl = await listen(shop);
-  app = createApp({ dataDir: dir, allowPrivate: true, wait: 1500 });
+  app = createApp({ allowPrivate: true, wait: 1500 });
   appUrl = await listen(app);
   browser = await chromium.launch();
 });
@@ -82,32 +84,83 @@ test('a private address is refused unless allowed', async () => {
   await assert.rejects(scan(shopUrl), /public web/);
 });
 
-test('the web app scans, reports and deletes', { timeout: 90_000 }, async () => {
+test('a public page cannot redirect Genie to an internal one', async () => {
+  const inside = createServer((req, res) => res.end('secret'));
+  const secret = await listen(inside);
+  const outside = createServer((req, res) => { res.writeHead(302, { location: secret }); res.end(); });
+  const { port } = new URL(await listen(outside));
+  // Pretend that public.test is a public host. Everything else is private.
+  const guard = await startGuard(async (host) => (host === 'public.test' ? '127.0.0.1' : null));
+  const guarded = await chromium.launch({ proxy: { server: guard.server } });
+  try {
+    const page = await guarded.newPage();
+    const res = await page.goto(`http://public.test:${port}/`);
+    assert.equal(res.status(), 403);
+    assert.ok(!(await page.content()).includes('secret'));
+  } finally {
+    await guarded.close();
+    guard.close();
+    inside.close();
+    outside.close();
+  }
+});
+
+test('the web app scans, reports, reads recordings and deletes', { timeout: 120_000 }, async () => {
   const page = await browser.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
+  page.on('dialog', (d) => d.accept());
   await page.goto(appUrl);
+  const scanButton = page.getByRole('button', { name: 'Scan', exact: true });
   await page.getByLabel('Website address').fill('file:///etc/passwd');
-  await page.getByRole('button', { name: 'Scan', exact: true }).click();
+  await scanButton.click();
   await page.getByText('Genie only opens http and https').waitFor();
+
+  await page.getByRole('link', { name: 'See an example report' }).click();
+  await page.getByRole('heading', { name: 'Lantern Lane' }).waitFor();
 
   await page.getByLabel('Website address').fill(shopUrl);
   await page.getByLabel(/Quick look/).check();
-  await page.getByRole('button', { name: 'Scan', exact: true }).click();
+  await scanButton.click();
+  await page.getByText('Keep this page open').waitFor();
   await page.getByRole('tab', { name: /How things are scored/ }).click({ timeout: 60_000 });
   await page.getByRole('heading', { name: /weighted mix|fades with age/ }).waitFor();
+  await page.reload();
   await page.getByRole('tab', { name: /brings people back/ }).click();
   await page.getByRole('heading', { name: 'Streaks' }).waitFor();
-  const id = page.url().split('#')[1];
-  assert.match(await (await fetch(`${appUrl}api/scans/${id}/report.md`)).text(), /^# Genie report: Lantern Lane/);
 
-  page.on('dialog', (d) => d.accept());
+  const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download report' }).click()]);
+  assert.match(await readFile(await file.path(), 'utf8'), /^# Genie report: Lantern Lane/);
   await page.getByRole('button', { name: 'Delete' }).click();
   await page.getByText('Nothing yet.').waitFor();
+
+  await page.getByText('Page behind a login?').click();
+  await page.getByLabel('Choose HAR file').setInputFiles(join(dir, 'shop.har'));
+  await page.getByRole('tab', { name: /How things are scored/ }).click({ timeout: 60_000 });
+  await page.getByRole('heading', { name: 'A weighted mix of fields' }).waitFor();
   assert.deepEqual(errors, []);
 });
 
-test('another site cannot start a scan', async () => {
-  const res = await fetch(`${appUrl}api/scans`, { method: 'POST', body: '{"url":"example.com"}' });
-  assert.equal(res.status, 403);
+test('the web app asks for the access code only when it is needed', { timeout: 30_000 }, async () => {
+  process.env.GENIE_ACCESS_CODE = 'open sesame';
+  const context = await browser.newContext();
+  try {
+    const page = await context.newPage();
+    await page.goto(appUrl, { waitUntil: 'networkidle' });
+    const code = page.getByLabel('Genie access code');
+    const scanButton = page.getByRole('button', { name: 'Scan', exact: true });
+    assert.equal(await code.isVisible(), false);
+    await page.getByLabel('Website address').fill('file:///etc/passwd');
+    await scanButton.click();
+    await page.getByText('Enter your Genie access code').waitFor();
+    await code.fill('wrong');
+    await scanButton.click();
+    await page.getByText('That access code is not right').waitFor();
+    await code.fill('open sesame');
+    await scanButton.click();
+    await page.getByText('Genie only opens http and https').waitFor();
+  } finally {
+    delete process.env.GENIE_ACCESS_CODE;
+    await context.close();
+  }
 });

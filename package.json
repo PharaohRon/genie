@@ -1,22 +1,23 @@
 {
   "name": "genie",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Shows how a website groups, hooks and ranks people, from what it sends to your browser",
   "license": "MIT",
   "type": "module",
-  "engines": { "node": ">=22" },
+  "engines": { "node": "22.x" },
   "bin": { "genie": "bin/genie.js" },
   "scripts": {
     "start": "node bin/genie.js serve",
     "demo": "node bin/genie.js demo",
-    "setup": "playwright install --with-deps chromium",
+    "setup": "playwright-core install --with-deps chromium",
     "test": "node --test test/unit.test.js",
     "test:browser": "node --test test/browser.test.js"
   },
   "dependencies": {
+    "@sparticuz/chromium": "158.0.1",
     "acorn": "^8.14.0",
     "acorn-walk": "^8.3.4",
-    "playwright": "1.66.1"
+    "playwright-core": "1.66.1"
   }
 }

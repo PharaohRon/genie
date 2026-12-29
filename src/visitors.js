@@ -1,7 +1,7 @@
 // The visitors Genie pretends to be. Each one changes a single thing compared
 // with the plain new visitor, so a difference has one likely cause.
 
-import { devices } from 'playwright';
+import { devices } from 'playwright-core';
 
 const plain = { locale: 'en-US', timezoneId: 'America/New_York', viewport: { width: 1366, height: 850 } };
 

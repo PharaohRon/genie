@@ -45,7 +45,8 @@ nav span, .none { font-size: 14px; color: var(--soft); }
 .head h2 { font-size: 24px; line-height: 1.25; overflow-wrap: anywhere; }
 .head p { color: var(--soft); overflow-wrap: anywhere; }
 .actions { display: flex; gap: 18px; align-items: baseline; white-space: nowrap; }
-.plain { padding: 0; border: 0; background: none; color: var(--bad); font-weight: 400; text-decoration: underline; }
+.plain { padding: 0; border: 0; background: none; color: var(--teal); font-weight: 400; text-decoration: underline; }
+.danger { color: var(--bad); }
 .tabs { display: flex; gap: 4px 26px; margin: 22px 0 4px; border-bottom: 1px solid var(--line); overflow-x: auto; }
 .tabs button { padding: 10px 0; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--soft); white-space: nowrap; }
 .tabs button[aria-selected=true] { color: var(--ink); border-color: var(--teal); }
@@ -77,6 +78,8 @@ meter::-moz-meter-bar { border-radius: 3px; background: var(--teal); }
 .limits h3 { font-size: 16px; }
 .limits li { margin-top: 6px; color: var(--soft); }
 .empty { max-width: 560px; padding: 20px 0; color: var(--soft); }
+.empty p + p { margin-top: 10px; }
+.waiting .danger { margin-top: 12px; }
 .waiting h2 { overflow-wrap: anywhere; font-size: 20px; }
 progress { width: 100%; max-width: 480px; height: 12px; margin: 16px 0 6px; accent-color: var(--teal); }
 
@@ -89,3 +92,12 @@ progress { width: 100%; max-width: 480px; height: 12px; margin: 16px 0 6px; acce
   .bar b { grid-row: 2; }
   .bar small { text-align: right; grid-row: 1; grid-column: 2; width: max-content; justify-self: end; }
 }
+
+.lock { margin: 16px 0; }
+.lock[hidden] { display: none; }
+.lock label { display: block; font-weight: 600; }
+.lock input { width: 260px; max-width: 100%; margin-top: 6px; padding: 10px 14px; font: inherit; border: 1px solid #8fa3a3; border-radius: 6px; }
+nav .example { margin-top: 14px; }
+footer { padding: 20px 32px 32px; border-top: 1px solid var(--line); color: var(--soft); font-size: 15px; }
+@media (max-width: 800px) { footer { padding: 16px; } }
+.lock p { margin: 6px 0 0; color: var(--soft); font-size: 15px; }

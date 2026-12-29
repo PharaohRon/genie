@@ -3,8 +3,8 @@ WORKDIR /opt/genie
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
 COPY . .
-RUN mkdir -p /home/pwuser/.genie && chown -R pwuser:pwuser /home/pwuser/.genie
 USER pwuser
-ENV PORT=4600
+# Set GENIE_ACCESS_CODE when you run this. Scanning stays off without it.
+ENV PORT=4600 HOST=0.0.0.0
 EXPOSE 4600
 CMD ["node", "bin/genie.js", "serve"]

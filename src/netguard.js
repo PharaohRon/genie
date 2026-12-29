@@ -2,7 +2,8 @@
 // reach internal services and cloud metadata addresses.
 
 import { lookup } from 'node:dns/promises';
-import { BlockList, isIP } from 'node:net';
+import { createServer, request } from 'node:http';
+import { BlockList, connect, isIP } from 'node:net';
 
 const blocked = new BlockList();
 for (const [net, bits] of [
@@ -36,19 +37,71 @@ export function parseTarget(raw) {
   return url;
 }
 
-/** Returns an async check(hostname) that is true for public hosts. Results are cached. */
-export function publicHostCheck({ allowPrivate = false } = {}) {
+/**
+ * Returns an async resolve(hostname) that gives a public address, or null when the
+ * host is unknown or any of its addresses is private.
+ */
+export function publicResolver() {
   const cache = new Map();
   return (hostname) => {
-    if (allowPrivate) return Promise.resolve(true);
     const host = hostname.replace(/^\[|\]$/g, '').toLowerCase();
     if (!cache.has(host)) {
       cache.set(host, (async () => {
-        if (isIP(host)) return !isPrivateAddress(host);
+        if (isIP(host)) return isPrivateAddress(host) ? null : host;
         const found = await lookup(host, { all: true });
-        return found.length > 0 && found.every((a) => !isPrivateAddress(a.address));
-      })().catch(() => false));
+        if (!found.length || found.some((a) => isPrivateAddress(a.address))) return null;
+        return (found.find((a) => a.family === 4) || found[0]).address;
+      })().catch(() => null));
     }
     return cache.get(host);
+  };
+}
+
+/**
+ * A proxy on this machine that every browser request goes through. It connects to
+ * the exact address it checked, so redirects and changing DNS answers cannot lead
+ * the browser to an internal service.
+ */
+export async function startGuard(resolve) {
+  const sockets = new Set();
+  const track = (s) => { sockets.add(s); s.on('close', () => sockets.delete(s)); s.on('error', () => s.destroy()); };
+  const server = createServer(async (req, res) => {
+    const refuse = (status) => { if (!res.headersSent) res.writeHead(status); res.end(); };
+    try {
+      const url = new URL(req.url);
+      const address = url.protocol === 'http:' && (await resolve(url.hostname));
+      if (!address) return refuse(403);
+      const { 'proxy-connection': _, ...headers } = req.headers;
+      const up = request({ host: address, port: url.port || 80, path: url.pathname + url.search, method: req.method, headers }, (reply) => {
+        res.writeHead(reply.statusCode, reply.rawHeaders);
+        reply.pipe(res);
+      });
+      up.on('error', () => refuse(502));
+      res.on('close', () => up.destroy());
+      return req.pipe(up);
+    } catch {
+      return refuse(400);
+    }
+  });
+  server.on('connection', track);
+  server.on('connect', async (req, client, head) => {
+    client.on('error', () => client.destroy());
+    const m = req.url.match(/^(.+):(\d+)$/);
+    const address = m && (await resolve(m[1]));
+    if (!address) return client.end('HTTP/1.1 403 Forbidden\r\n\r\n');
+    const up = connect(Number(m[2]), address, () => {
+      client.write('HTTP/1.1 200 Connection Established\r\n\r\n');
+      if (head.length) up.write(head);
+      up.pipe(client).pipe(up);
+    });
+    track(up);
+    client.on('close', () => up.destroy());
+    up.on('close', () => client.destroy());
+    return undefined;
+  });
+  await new Promise((ok, no) => { server.once('error', no); server.listen(0, '127.0.0.1', ok); });
+  return {
+    server: `http://127.0.0.1:${server.address().port}`,
+    close: () => { for (const s of sockets) s.destroy(); server.close(); },
   };
 }

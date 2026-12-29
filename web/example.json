@@ -1,0 +1,257 @@
+{
+  "url": "http://lantern-lane.example/",
+  "mode": "full",
+  "title": "Lantern Lane",
+  "finished": "2026-12-29T18:36:06.417Z",
+  "visits": 16,
+  "segments": [
+    {
+      "level": "tested",
+      "title": "Returning visitor gets something different",
+      "what": "Genie changed one thing: this visitor has been here once before. 3 values changed every time, and never changed for plain new visitors.",
+      "why": "If one of these were a 50/50 coin flip, this pattern would show up 1 in 64 times. Genie compared 49 values, so treat a lone odd one with care.",
+      "evidence": [
+        "/api/session › segment: \"new_shopper\" for new visitors, \"loyal\" for this one.",
+        "/api/session › streak_days: \"1\" for new visitors, \"2\" for this one.",
+        "cookie › visits: \"1\" for new visitors, \"2\" for this one."
+      ],
+      "more": 0
+    },
+    {
+      "level": "tested",
+      "title": "Phone visitor gets something different",
+      "what": "Genie changed one thing: this visitor uses an Android phone. 1 value changed every time, and never changed for plain new visitors.",
+      "why": "If one of these were a 50/50 coin flip, this pattern would show up 1 in 64 times. Genie compared 49 values, so treat a lone odd one with care.",
+      "evidence": [
+        "/api/session › device: \"desktop\" for new visitors, \"phone\" for this one."
+      ],
+      "more": 0
+    },
+    {
+      "level": "tested",
+      "title": "Visitor from an ad gets something different",
+      "what": "Genie changed one thing: this visitor arrives from a tagged Google ad link. 41 values changed every time, and never changed for plain new visitors.",
+      "why": "If one of these were a 50/50 coin flip, this pattern would show up 1 in 64 times. Genie compared 49 values, so treat a lone odd one with care.",
+      "evidence": [
+        "/api/session › segment: \"new_shopper\" for new visitors, \"deal_seeker\" for this one.",
+        "Amber Tea Glass: 79.55 for new visitors, 71.6 for this one.",
+        "Amber Incense Burner: 85.75 for new visitors, 77.18 for this one.",
+        "Folding Tea Glass: 49.29 for new visitors, 44.36 for this one.",
+        "Tall Rug: 94.18 for new visitors, 84.76 for this one.",
+        "Tall Serving Tray: 35.84 for new visitors, 32.26 for this one.",
+        "Desert Rug: 51.33 for new visitors, 46.2 for this one.",
+        "Amber Oil Lamp: 76.59 for new visitors, 68.93 for this one.",
+        "Brass Oil Lamp: 29.26 for new visitors, 26.33 for this one.",
+        "Amber Serving Tray: 90.77 for new visitors, 81.69 for this one.",
+        "Tall Tea Glass: 43.81 for new visitors, 39.43 for this one.",
+        "Folding Serving Tray: 91.91 for new visitors, 82.72 for this one."
+      ],
+      "more": 29
+    },
+    {
+      "level": "tested",
+      "title": "Visitors are split at random",
+      "what": "Identical new visitors got different values for these, which is how A/B tests work.",
+      "why": "The site shows each group a different version and keeps the one that performs better.",
+      "evidence": [
+        "/api/session › experiments.checkout_button: \"green\" or \"orange\""
+      ],
+      "more": 0
+    },
+    {
+      "level": "seen",
+      "title": "The server names your group",
+      "what": "These fields came back from the site and put a visitor or a feature into a named group.",
+      "why": "The names show how the company thinks about its customers. The rule that picks the group stays on the server.",
+      "evidence": [
+        "segment = \"new_shopper\" or \"loyal\" or \"deal_seeker\" (/api/session)",
+        "experiments.checkout_button = \"green\" or \"orange\" (/api/session)"
+      ],
+      "more": 0
+    },
+    {
+      "level": "seen",
+      "title": "Facts it records about you",
+      "what": "The page sent these profile facts out. They are the raw material for segments.",
+      "why": "Any of them can become a rule, such as \"on mobile and visited twice this week\".",
+      "evidence": [
+        "lantern-lane.example (its own server): segment = new_shopper, device = desktop, lead_score = 2"
+      ],
+      "more": 0
+    }
+  ],
+  "hooks": [
+    {
+      "level": "seen",
+      "title": "A clock that counts down",
+      "what": "Genie read the page twice and the number went down.",
+      "why": "A ticking clock makes waiting feel costly, even when the deadline resets.",
+      "evidence": [
+        "\"Flash sale ends in 14:57\" became \"Flash sale ends in 14:55\" about two seconds later",
+        "\"14:57\" became \"14:55\" about two seconds later"
+      ],
+      "more": 0
+    },
+    {
+      "level": "seen",
+      "title": "Endless feed",
+      "what": "Genie scrolled to the bottom and more content loaded by itself.",
+      "why": "With no last page there is no natural moment to stop.",
+      "evidence": [
+        "Scrolling made the page grow from 1,040 to 2,640 pixels and called /api/feed"
+      ],
+      "more": 0
+    },
+    {
+      "level": "seen",
+      "title": "Pop-up in your way",
+      "what": "",
+      "why": "It interrupts at the point where you are paying the most attention.",
+      "evidence": [
+        "Asks for your email: \"10% off your first order. Leave your email to unlock it. Send it\""
+      ],
+      "more": 0
+    },
+    {
+      "level": "seen",
+      "title": "Streaks",
+      "what": "",
+      "why": "Missing a day costs you something you built. People work harder to avoid a loss than to win the same amount.",
+      "evidence": [
+        "On the page: \"Lantern Lane 1-day streak. Come back tomorrow to keep your streak\"",
+        "On the page: \"Lantern Lane 2-day streak. Come back tomorrow to keep your streak\"",
+        "In its data: streak_days = 1 (/api/session)",
+        "In its data: streak_days = 2 (/api/session)"
+      ],
+      "more": 0
+    },
+    {
+      "level": "seen",
+      "title": "Low stock warnings",
+      "what": "",
+      "why": "Things that look scarce feel more valuable, and there is less time to compare.",
+      "evidence": [
+        "On the page: \"Glass $49.29 4.6 out of 5 Only 3 left Tall Rug $94.18 3.7 out of 5 In sto\"",
+        "On the page: \"Glass $44.36 4.6 out of 5 Only 3 left Tall Rug $84.76 3.7 out of 5 In sto\""
+      ],
+      "more": 0
+    },
+    {
+      "level": "seen",
+      "title": "Deadlines",
+      "what": "",
+      "why": "A deadline moves the decision from \"should I?\" to \"should I now?\".",
+      "evidence": [
+        "On the page: \"omorrow to keep your streak. Flash sale ends in 14:55 Amber Tea Glass $79.55\"",
+        "On the page: \"omorrow to keep your streak. Flash sale ends in 14:55 Amber Tea Glass $71.60\""
+      ],
+      "more": 0
+    },
+    {
+      "level": "seen",
+      "title": "Discount for your contact details",
+      "what": "",
+      "why": "A small gift creates a sense of debt, and gives the site a way to reach you after you leave.",
+      "evidence": [
+        "On the page: \"1.59 4.6 out of 5 In stock 10% off your first order. Leave your email to unlock it. Send\"",
+        "On the page: \"6.43 4.6 out of 5 In stock 10% off your first order. Leave your email to unlock it. Send\""
+      ],
+      "more": 0
+    },
+    {
+      "level": "hint",
+      "title": "Watches for you leaving",
+      "what": "",
+      "why": "Sites use this to show a last offer as your mouse heads for the close button.",
+      "evidence": [
+        "The page listens for the mouse leaving the window"
+      ],
+      "more": 0
+    }
+  ],
+  "scoring": [
+    {
+      "level": "tested",
+      "title": "A weighted mix of fields",
+      "what": "Genie built a stand-in formula that puts these items in nearly the same order. The real one may use other inputs that move together with these.",
+      "why": "Shuffled copies of this list almost never score this well (chance 0.005).",
+      "evidence": [
+        "List: lantern-lane.example/api/feed › items, 60 items",
+        "Weighted mix gets 99% of pairs right on items it had not seen:",
+        "clicks_week: 55% of the weight, more is better, on a log scale",
+        "rating: 30% of the weight, more is better",
+        "age in hours (from listed_at): 15% of the weight, less is better, on a log scale",
+        "Best single field: clicks_week, 82% of pairs"
+      ],
+      "more": 0,
+      "weights": [
+        {
+          "field": "clicks_week",
+          "label": "clicks_week",
+          "share": 0.548,
+          "direction": "more is better",
+          "log": true
+        },
+        {
+          "field": "rating",
+          "label": "rating",
+          "share": 0.3,
+          "direction": "more is better",
+          "log": false
+        },
+        {
+          "field": "listed_at",
+          "label": "age in hours (from listed_at)",
+          "share": 0.149,
+          "direction": "less is better",
+          "log": true
+        },
+        {
+          "field": "price",
+          "label": "price",
+          "share": 0.002,
+          "direction": "more is better",
+          "log": true
+        },
+        {
+          "field": "stock",
+          "label": "stock",
+          "share": 0.001,
+          "direction": "more is better",
+          "log": true
+        }
+      ],
+      "decay": null,
+      "list": "lantern-lane.example/api/feed › items"
+    },
+    {
+      "level": "seen",
+      "title": "Scoring math in the page code",
+      "what": "This arithmetic ships to every browser. Some of it may come from a library the site uses, so read it before you trust the name.",
+      "why": "Code in the browser is the one place a formula can be read directly instead of estimated.",
+      "evidence": [
+        "leadScore (shop.js): { return user.visits * 2 + user.minutes_on_site * 0.5 + user.cart_value * 0.05 - user.days_away * 0.3; }"
+      ],
+      "code": true,
+      "more": 0
+    }
+  ],
+  "vendors": [],
+  "tracking": [
+    {
+      "to": "lantern-lane.example (its own server)",
+      "events": [
+        "shop_viewed"
+      ],
+      "facts": {
+        "segment": "new_shopper",
+        "device": "desktop",
+        "lead_score": "2"
+      }
+    }
+  ],
+  "limits": [
+    "Server code, databases and model files never reach the browser. Anything marked \"tested\" about ranking is a stand-in that behaves like the real one, not a copy of it.",
+    "Every visit came from the same internet address, so groups based on location, income area or past purchases will not show up."
+  ]
+}

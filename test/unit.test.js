@@ -4,10 +4,12 @@ import { findFormulas } from '../src/analyze/code.js';
 import { compareVisits } from '../src/analyze/compare.js';
 import { jsonLists, readCard } from '../src/analyze/lists.js';
 import { analyzeList } from '../src/analyze/scoring.js';
+import { status } from '../src/access.js';
+import { scanRequest } from '../src/api.js';
 import { trackingCalls, vendorsUsed } from '../src/analyze/tracking.js';
 import { inlineJson, siteOf } from '../src/capture.js';
 import { vendorFor } from '../src/catalog/vendors.js';
-import { isPrivateAddress, parseTarget, publicHostCheck } from '../src/netguard.js';
+import { isPrivateAddress, parseTarget, publicResolver } from '../src/netguard.js';
 import { redactText, redactUrl, redactValue } from '../src/redact.js';
 import { readRobots } from '../src/robots.js';
 import { normalQuantile, pairAgreement, ridge, seededRandom } from '../src/stats.js';
@@ -131,7 +133,7 @@ test('strips secrets and personal details', () => {
 test('stays on the public web', async () => {
   for (const ip of ['127.0.0.1', '10.1.2.3', '169.254.169.254', '172.20.0.1', '192.168.1.1', '::1', 'fd00::1', '::ffff:127.0.0.1', '::ffff:7f00:1']) assert.ok(isPrivateAddress(ip), ip);
   for (const ip of ['8.8.8.8', '2606:4700::1111']) assert.ok(!isPrivateAddress(ip), ip);
-  assert.equal(await publicHostCheck()('localhost'), false);
+  assert.equal(await publicResolver()('localhost'), null);
   assert.equal(parseTarget('example.com').href, 'https://example.com/');
   assert.throws(() => parseTarget('file:///etc/passwd'), /http/);
   assert.throws(() => parseTarget(''), /Enter/);
@@ -168,4 +170,19 @@ test('ignores cached replies and echoes of the ad link', () => {
   ];
   const r = compareVisits(visits, [{ id: 'returning' }, { id: 'ad', query: { utm_campaign: 'spring_sale' } }]);
   assert.deepEqual(r.differences.map((d) => [d.visitor, d.echo]), [['ad', true], ['ad', true]]);
+});
+
+test('a shared copy stays closed without the right access code', async () => {
+  const ask = (headers = {}) => scanRequest(new Request('http://genie/api/scan', { method: 'POST', body: '{', headers }));
+  const before = { ...process.env };
+  try {
+    process.env.VERCEL = '1';
+    delete process.env.GENIE_ACCESS_CODE;
+    assert.equal((await ask()).status, 403);
+    assert.equal((await ask({ 'x-genie': '1' })).status, 503);
+    assert.deepEqual(await status().json(), { locked: false, ready: false });
+    process.env.GENIE_ACCESS_CODE = 'open sesame';
+    assert.equal((await ask({ 'x-genie': '1', 'x-genie-code': 'wrong' })).status, 401);
+    assert.equal((await ask({ 'x-genie': '1', 'x-genie-code': 'open%20sesame' })).status, 400);
+  } finally { process.env = before; }
 });

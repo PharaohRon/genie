@@ -2,7 +2,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
 import { analyzeHar } from '../src/har.js';
-import { toMarkdown } from '../src/markdown.js';
+import { toMarkdown } from '../web/markdown.js';
 import { UserError } from '../src/netguard.js';
 
 const HELP = `Genie shows how a website groups, hooks and ranks people.

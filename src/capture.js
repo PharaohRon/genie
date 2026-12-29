@@ -58,16 +58,11 @@ export function buildRequest({ url, method, type, status, sent, body, site }) {
   };
 }
 
-export async function captureVisit(browser, target, visitor, { isPublic, wait = 2500, gap = 0 }) {
+export async function captureVisit(browser, target, visitor, { wait = 2500, gap = 0 }) {
   const context = await browser.newContext({ ...visitor.context, serviceWorkers: 'allow' });
   try {
     context.setDefaultTimeout(15_000);
     await context.addInitScript(watchPage);
-    await context.route('**/*', async (route) => {
-      const u = new URL(route.request().url());
-      if (/^https?:$/.test(u.protocol) && !(await isPublic(u.hostname))) return route.abort('blockedbyclient');
-      return route.continue();
-    });
     const url = new URL(target);
     for (const [k, v] of Object.entries(visitor.query || {})) url.searchParams.set(k, v);
 
