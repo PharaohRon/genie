@@ -2,6 +2,20 @@
 
 A website's server is a closed box. Genie watches what goes in and what comes out, then tests ideas about what is inside.
 
+## The live sandbox
+
+Genie runs a browser or an Android phone on its own machine and sends you the picture. Your clicks and typing go back to it. Because the traffic passes through Genie, it can show each request next to the screen.
+
+**Websites** open in Chromium, which hands Genie every request and response after it is decrypted.
+
+**Apps** open on an Android 13 phone in a container ([redroid](https://github.com/remote-android/redroid-doc)). The screen comes through [scrcpy](https://github.com/Genymobile/scrcpy) as video. A second container runs [mitmproxy](https://mitmproxy.org) next to the phone. The phone trusts its certificate, so Genie can read the traffic of the app under test. The phone cannot reach private networks.
+
+The panel sorts what it reads into groups by name. A field called `customer_segment` or `variant` is a label. Known tracking services are found by their address, and flag services such as Firebase Remote Config and LaunchDarkly are read in their own formats. A server can group you without telling your device, and Genie cannot see that.
+
+"Could not read" means the app refused Genie's certificate. Genie then passes that server's traffic through unread.
+
+The rest of this page is about Compare visitors.
+
 ## Who gets what
 
 Genie visits the page 16 times, as five kinds of visitor:
@@ -53,3 +67,4 @@ These stay out of reach:
 - Server code, databases and model files
 - Rules that depend on past purchases, income area or real location
 - Data the ranking uses but the page never receives
+

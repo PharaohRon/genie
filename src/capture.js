@@ -155,7 +155,7 @@ async function record(context, url, visitor, wait) {
   };
 }
 
-function cleanPair(name, value) {
+export function cleanPair(name, value) {
   let text = String(value);
   try { text = decodeURIComponent(text); } catch { /* keep as sent */ }
   const json = parseJson(text);

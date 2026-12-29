@@ -1,12 +1,16 @@
 {
   "name": "genie",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
-  "description": "Shows how a website groups, hooks and ranks people, from what it sends to your browser",
+  "description": "Shows what websites and Android apps collect about you, and how they group, hook and rank people",
   "license": "MIT",
   "type": "module",
-  "engines": { "node": "22.x" },
-  "bin": { "genie": "bin/genie.js" },
+  "engines": {
+    "node": "22.x"
+  },
+  "bin": {
+    "genie": "bin/genie.js"
+  },
   "scripts": {
     "start": "node bin/genie.js serve",
     "demo": "node bin/genie.js demo",
@@ -18,6 +22,7 @@
     "@sparticuz/chromium": "158.0.1",
     "acorn": "^8.14.0",
     "acorn-walk": "^8.3.4",
-    "playwright-core": "1.66.1"
+    "playwright-core": "1.66.1",
+    "ws": "^8.18.0"
   }
 }

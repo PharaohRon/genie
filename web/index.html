@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Genie: see how a website groups, hooks and ranks people</title>
-<meta name="description" content="Genie opens a web page as five kinds of visitor and shows who gets what, what brings people back, and how lists are ranked.">
+<title>Genie: see what websites and apps do with your data</title>
+<meta name="description" content="Use a website or Android app in a sandbox and watch, live, who tracks you, what leaves your device and how you are grouped.">
 <meta property="og:title" content="Genie">
-<meta property="og:description" content="See how a website groups, hooks and ranks people.">
+<meta property="og:description" content="See what websites and apps do with your data, while you use them.">
 <link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -16,41 +16,115 @@
     <svg viewBox="0 0 40 24" aria-hidden="true"><path d="M2 8c5 0 7 1 9 4h17c4 0 5-4 10-4-1 7-6 11-13 12v2H14v-2C8 19 6 13 2 8Zm14 2c0-3 2-5 4-5s4 2 4 5Zm4-6a1.6 1.6 0 1 1 0-3.2 1.6 1.6 0 0 1 0 3.2Z"/></svg>
     Genie
   </a>
-  <p>See how a website groups, hooks and ranks people.</p>
+  <nav aria-label="Genie"><a id="to-live" href="#live">Live sandbox</a><a id="to-compare" href="#compare">Compare visitors</a></nav>
 </header>
 
-<form id="start" class="ask">
-  <label for="url">Website address</label>
-  <div class="row">
-    <input id="url" name="url" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="example.com/products" required>
-    <button type="submit">Scan</button>
-  </div>
-  <fieldset>
-    <legend>How closely to look</legend>
-    <label><input type="radio" name="depth" value="full" checked> Compare visitors <span>16 visits, as five kinds of people</span></label>
-    <label><input type="radio" name="depth" value="quick"> Quick look <span>1 visit, no comparison</span></label>
-  </fieldset>
-  <details>
-    <summary>Page behind a login?</summary>
-    <p>Open it in your own browser, open developer tools, go to Network and reload. Save the traffic as a HAR file and upload it here. Your browser removes cookies and other login headers before it sends the recording.</p>
-    <label class="file">Choose HAR file <input id="har" type="file" accept=".har,application/json"></label>
-  </details>
+<div class="notice">
   <div id="lock" class="lock" hidden>
     <label for="code">Genie access code</label>
     <input id="code" type="text" autocomplete="off" spellcheck="false" aria-describedby="code-note">
     <p id="code-note">You get this from the person who runs this Genie. It is not your login for any website.</p>
   </div>
   <p id="error" class="error" role="alert" hidden></p>
-</form>
+</div>
 
-<div class="layout">
-  <nav aria-label="Scans"><h2>Scans</h2><ul id="scans"></ul></nav>
-  <main id="report" aria-live="polite"></main>
+<div id="live" hidden>
+  <div id="no-live" class="pick" hidden>
+    <h1>The live sandbox runs in Coder</h1>
+    <p>It needs a machine that stays on, so it is not part of this copy. <a href="https://github.com/PharaohRon/genie#the-live-sandbox">See how to start it</a>, or <a href="#compare">compare visitors</a> here.</p>
+  </div>
+
+  <div id="pick" class="pick">
+    <h1>Use a site or app and see what it learns about you</h1>
+    <fieldset class="choice">
+      <legend class="hide">What to open</legend>
+      <label><input type="radio" name="kind" value="site" checked> Website</label>
+      <label><input type="radio" name="kind" value="app"> Android app</label>
+    </fieldset>
+
+    <form id="pick-site">
+      <label for="address">Website address</label>
+      <div class="row">
+        <input id="address" name="address" type="text" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="example.com" required>
+        <button type="submit">Open</button>
+      </div>
+      <fieldset>
+        <legend>Visit it on a</legend>
+        <label><input type="radio" name="screen" value="computer" checked> Computer</label>
+        <label><input type="radio" name="screen" value="phone"> Phone</label>
+      </fieldset>
+    </form>
+
+    <div id="pick-app" hidden>
+      <p id="no-app" hidden></p>
+      <div id="with-app">
+        <form id="find">
+          <label for="find-text">Search open source apps, or paste a link to an app file</label>
+          <div class="row">
+            <input id="find-text" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="wikipedia" required>
+            <button type="submit">Find</button>
+          </div>
+        </form>
+        <ul id="found" class="found"></ul>
+        <p class="upload"><label class="file">Upload an app <input id="apk" type="file" accept=".apk,.xapk,.apks,.apkm"></label> <span id="apk-note" role="status"></span></p>
+        <p class="soft">Takes .apk, .xapk, .apks and .apkm files. Genie cannot download from Google Play or run iPhone apps.</p>
+      </div>
+    </div>
+  </div>
+
+  <div id="session" hidden>
+    <div class="left">
+      <div id="tools">
+        <button id="back" type="button">Back</button>
+        <button id="home" type="button">Home</button>
+        <button id="reload" type="button">Reload</button>
+        <form id="go"><input id="place" type="text" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="Address"></form>
+        <strong id="app-name"></strong>
+        <button id="keys" type="button">Keyboard</button>
+      </div>
+      <div id="stage" class="blank">
+        <canvas id="screen" width="1280" height="800" aria-label="Screen of the site or app"></canvas>
+        <textarea id="typing" aria-label="Type into the site or app" autocomplete="off" autocapitalize="none" spellcheck="false"></textarea>
+        <div id="stage-note" role="status"><p id="saying"></p></div>
+      </div>
+    </div>
+    <aside aria-label="What is happening to your data"><div id="panel-parts"></div></aside>
+    <div class="bar-bottom">
+      <span id="clock"></span>
+      <button id="stop" type="button" class="quiet">End session</button>
+      <button id="pdf" type="button" class="main" disabled>Download PDF report</button>
+    </div>
+  </div>
+</div>
+
+<div id="compare" hidden>
+  <form id="start" class="ask">
+    <label for="url">Website address</label>
+    <div class="row">
+      <input id="url" name="url" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="example.com/products" required>
+      <button type="submit">Scan</button>
+    </div>
+    <fieldset>
+      <legend>How closely to look</legend>
+      <label><input type="radio" name="depth" value="full" checked> Compare visitors <span>16 visits, as five kinds of people</span></label>
+      <label><input type="radio" name="depth" value="quick"> Quick look <span>1 visit, no comparison</span></label>
+    </fieldset>
+    <details>
+      <summary>Page behind a login?</summary>
+      <p>Open it in your own browser, open developer tools, go to Network and reload. Save the traffic as a HAR file and upload it here. Your browser removes cookies and other login headers before it sends the recording.</p>
+      <label class="file">Choose HAR file <input id="har" type="file" accept=".har,application/json"></label>
+    </details>
+  </form>
+  <div class="layout">
+    <nav aria-label="Scans"><h2>Scans</h2><ul id="scans"></ul></nav>
+    <main id="report" aria-live="polite"></main>
+  </div>
 </div>
 
 <footer>
-  <p>Genie reads only what a site sends to its visitors. Reports are saved in this browser and nowhere else. <a href="https://github.com/PharaohRon/genie">See the code on GitHub</a>.</p>
+  <p>Genie reads only what a site or app sends and receives. It hides passwords and logins it recognizes. <a href="https://github.com/PharaohRon/genie">See the code on GitHub</a>.</p>
 </footer>
 <script type="module" src="app.js"></script>
 </body>
 </html>
+

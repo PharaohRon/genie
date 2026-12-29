@@ -20,7 +20,7 @@ export function trackingCalls(visits) {
     const vendor = vendorFor(r.url);
     const u = new URL(r.url);
     const collects = /\/(collect|track|events?|identify|batch|beacon|telemetry|analytics|log|pixel|v1\/[tpib]|2\/httpapi)\b/i.test(u.pathname);
-    if (!collects && !(vendor && /analytics|profiles|audiences|messages/.test(vendor.job))) continue;
+    if (!collects && !Array.isArray(r.sent?.events) && !(vendor && /analytics|profiles|audiences|messages/.test(vendor.job))) continue;
     const to = vendor?.name || (r.own ? `${u.hostname} (its own server)` : u.hostname);
     const row = by.get(to) || { to, events: new Set(), facts: {} };
     const fact = (k, v) => { if (v !== null && typeof v !== 'object' && v !== '' && Object.keys(row.facts).length < 60) row.facts[k] ??= v === HIDDEN ? HIDDEN : String(v).slice(0, 60); };

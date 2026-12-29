@@ -1,6 +1,6 @@
 # Run Genie as a Coder template
 
-This template makes a Docker workspace with a Genie button on its page. It needs a Coder deployment that can start Docker containers.
+This template makes a Docker workspace with a Genie button on its page. It runs websites only. For Android apps, use a [virtual machine](nixos/README.md). It needs a Coder deployment that can start Docker containers.
 
 ```sh
 coder templates push genie --directory coder/template

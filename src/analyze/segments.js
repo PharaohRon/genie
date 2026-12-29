@@ -4,7 +4,7 @@ import { ABSENT, GROUP_NAME } from './compare.js';
 
 const GROUP_FIELD = /^(segments?|user_?segments?|customer_?segment|cohorts?|audiences?|persona|tier|loyalty_?tier|customer_?(type|tier|group)|user_?(type|tier|group|cohort)|visitor_?(type|group)|membership(_?(type|level|tier))?|lifecycle(_?stage)?|is_?(new|returning)_?(user|visitor|customer)?|variants?|variation|experiments?|ab_?tests?|treatment|bucket|feature_?flags?|flags|price_?group)$/i;
 
-function groupFields(visits) {
+export function groupFields(visits) {
   const found = new Map();
   const note = (key, value, source) => {
     const f = found.get(`${source}|${key}`) || { key, source, values: new Set() };

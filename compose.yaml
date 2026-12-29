@@ -1,0 +1,25 @@
+# Genie with the live sandbox, Android apps included:
+#   DOCKER_GID=$(stat -c %g /var/run/docker.sock) docker compose up -d --build
+#
+# Genie starts phones through the Docker socket, which gives it full control of
+# this machine. Use a machine that holds nothing else.
+services:
+  genie:
+    build: .
+    image: genie
+    network_mode: host
+    ipc: host
+    init: true
+    restart: unless-stopped
+    stop_grace_period: 30s
+    group_add: ['${DOCKER_GID:-999}']
+    environment:
+      # Only this machine can open Genie. To share it, set 0.0.0.0 and a code.
+      HOST: ${HOST:-127.0.0.1}
+      GENIE_ACCESS_CODE: ${GENIE_ACCESS_CODE:-}
+      GENIE_CACHE: /cache
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - cache:/cache
+volumes:
+  cache:

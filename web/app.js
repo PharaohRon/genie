@@ -1,6 +1,7 @@
+import { $, el, fail, post, saveFile, status } from './common.js';
+import { available } from './live.js';
 import { toMarkdown } from './markdown.js';
 
-const $ = (s) => document.querySelector(s);
 const LEVELS = {
   tested: ['Tested', 'Genie ran a check and the result held up'],
   seen: ['Seen', 'It was in what the site sent'],
@@ -17,19 +18,6 @@ const KEEP = 20;
 const UPLOAD_LIMIT = 4_300_000; // Vercel refuses requests over 4.5 MB.
 let tab = 'segments';
 let job = null;
-let needsCode = false; // Ask for the code only when someone tries to scan.
-
-/** Build an element. Text always goes in as text, never as HTML. */
-function el(tag, props = {}, ...kids) {
-  const node = document.createElement(tag);
-  for (const [k, v] of Object.entries(props)) {
-    if (k.startsWith('on')) node.addEventListener(k.slice(2), v);
-    else if (k in node && k !== 'list') node[k] = v;
-    else node.setAttribute(k, v);
-  }
-  node.append(...kids.flat().filter((k) => k !== null && k !== undefined && k !== false));
-  return node;
-}
 
 const saved = () => { try { return JSON.parse(localStorage.getItem(STORE)) || []; } catch { return []; } };
 
@@ -38,11 +26,6 @@ function save(reports) {
   for (let list = reports.slice(0, KEEP); ; list = list.slice(0, -1)) {
     try { return localStorage.setItem(STORE, JSON.stringify(list)); } catch (err) { if (list.length <= 1) throw err; }
   }
-}
-
-function fail(message) {
-  $('#error').hidden = !message;
-  $('#error').textContent = message || '';
 }
 
 const nameOf = (url) => { try { const u = new URL(url); return u.host + (u.pathname === '/' ? '' : u.pathname); } catch { return url; } };
@@ -95,15 +78,11 @@ function drawReport(id, r) {
     next.focus();
   });
   const isExample = id === 'example';
-  const download = () => {
-    const link = el('a', { href: URL.createObjectURL(new Blob([toMarkdown(r)], { type: 'text/markdown' })), download: 'genie-report.md' });
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-  };
+  const download = () => saveFile(new Blob([toMarkdown(r)], { type: 'text/markdown' }), 'genie-report.md');
   const remove = () => {
     if (!confirm('Delete this report?')) return;
     save(saved().filter((x) => x.id !== id));
-    location.hash = '';
+    location.hash = 'compare';
   };
   $('#report').replaceChildren(
     el('div', { className: 'head' },
@@ -161,14 +140,9 @@ async function begin(name, path, body) {
   fail();
   job = { name, progress: null, stop: new AbortController() };
   $('#start button').disabled = true;
-  let next = '';
+  let next = 'compare';
   try {
-    const code = $('#code').value.trim();
-    if (needsCode && !code) { $('#lock').hidden = false; $('#code').focus(); throw new Error('Enter your Genie access code to scan. The example report is open to everyone.'); }
-    const res = await fetch(`api/${path}`, { method: 'POST', body, signal: job.stop.signal, headers: { 'x-genie': '1', 'x-genie-code': encodeURIComponent(code) } });
-    if (res.status === 401) { $('#lock').hidden = false; localStorage.removeItem('genie.code'); }
-    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || 'Genie did not answer. Try again in a minute.');
-    if (code) localStorage.setItem('genie.code', code);
+    const res = await post(path, body, { signal: job.stop.signal });
     location.hash = 'now';
     const report = { id: crypto.randomUUID?.() || String(Date.now()), ...(await follow(res)) };
     save([report, ...saved()]);
@@ -178,7 +152,7 @@ async function begin(name, path, body) {
     if (err.name !== 'AbortError') fail(err.message);
   }
   // Do not pull someone away from another report they opened while waiting.
-  const watching = location.hash === '#now' || !location.hash;
+  const watching = ['', '#now', '#compare'].includes(location.hash);
   job = null;
   $('#start button').disabled = false;
   if (watching && location.hash.slice(1) !== next) location.hash = next;
@@ -215,10 +189,21 @@ $('#har').addEventListener('change', async (e) => {
   if (!file) return;
   try { await begin(file.name, 'recording', await trimRecording(file)); } catch (err) { fail(err.message); }
 });
-addEventListener('hashchange', open);
-$('#code').value = localStorage.getItem('genie.code') || '';
-fetch('api/status').then((r) => r.json()).then((s) => {
-  needsCode = s.locked;
-  if (!s.ready) fail('Scanning is off until the owner sets an access code. You can still open the example report.');
-}).catch(() => {});
-open();
+
+/** One page, two tools. The address after # says which one is showing. */
+async function route() {
+  const canLive = await available;
+  const id = location.hash.slice(1);
+  const live = id === 'live' || (!id && canLive);
+  $('#live').hidden = !live;
+  $('#compare').hidden = live;
+  $('#to-live').setAttribute('aria-current', live ? 'page' : 'false');
+  $('#to-compare').setAttribute('aria-current', live ? 'false' : 'page');
+  if (!live) await open();
+}
+
+addEventListener('hashchange', route);
+route();
+status.then((s) => {
+  if (!s.ready) fail('Genie is locked until the owner sets an access code. You can still open the example report.');
+});

@@ -7,8 +7,11 @@ import { analyzeList } from '../src/analyze/scoring.js';
 import { status } from '../src/access.js';
 import { scanRequest } from '../src/api.js';
 import { trackingCalls, vendorsUsed } from '../src/analyze/tracking.js';
-import { inlineJson, siteOf } from '../src/capture.js';
+import { buildRequest, inlineJson, siteOf } from '../src/capture.js';
 import { vendorFor } from '../src/catalog/vendors.js';
+import { summary } from '../src/live/pdf.js';
+import { Picture } from '../src/live/picture.js';
+import * as scrcpy from '../src/live/scrcpy.js';
 import { isPrivateAddress, parseTarget, publicResolver } from '../src/netguard.js';
 import { redactText, redactUrl, redactValue } from '../src/redact.js';
 import { readRobots } from '../src/robots.js';
@@ -185,4 +188,49 @@ test('a shared copy stays closed without the right access code', async () => {
     assert.equal((await ask({ 'x-genie': '1', 'x-genie-code': 'wrong' })).status, 401);
     assert.equal((await ask({ 'x-genie': '1', 'x-genie-code': 'open%20sesame' })).status, 400);
   } finally { process.env = before; }
+});
+
+const sent = (over) => ({ ...buildRequest({ method: 'POST', type: 'fetch', status: 200, sent: null, body: '', site: '', ...over }), size: 100 });
+
+test('the live panel shows groups, trackers, facts and scores', () => {
+  const p = new Picture();
+  p.add(sent({ url: 'https://app.shop.test/me', body: '{"user":{"customer_segment":"bargain_hunter","churn_risk":0.82}}' }));
+  p.add(sent({ url: 'https://firebaseremoteconfig.googleapis.com/v1/projects/1/namespaces/firebase:fetch', body: '{"entries":{"new_checkout":"true"},"state":"UPDATE"}' }));
+  p.add(sent({ url: 'https://api2.amplitude.com/2/httpapi', sent: '{"events":[{"event_type":"Viewed Shoes","device_model":"Pixel 7","country":"US","dt":"2026-12-29T19:42:22.539Z"}]}' }));
+  p.add(sent({ url: 'https://events.social.test/gb/api/features/sdk-abc', body: JSON.stringify({ features: { dark_mode: { defaultValue: true }, big_photos: { defaultValue: false, rules: [{ condition: { id: 'staff' }, force: true }, { variations: [false, true], weights: [0.5, 0.5], meta: [{ name: 'Control' }, { name: 'Big' }] }] } } }) }));
+  p.add(sent({ url: 'https://events.social.test/t', sent: '{"events":[{"event":"feature:viewed","payload":{"featureId":"new_home","featureResultValue":false}}]}' }));
+  p.lock('api.bank.test');
+  p.lock('api.bank.test');
+  const v = p.view();
+  const group = (key) => v.groups.find((g) => g.key.endsWith(key));
+  assert.equal(group('customer_segment').values.at(-1), 'bargain_hunter');
+  assert.equal(group('new_checkout').values.at(-1), 'true');
+  assert.equal(group('dark_mode').values.at(-1), 'true');
+  assert.equal(group('big_photos').values.at(-1), 'Control 50% or Big 50%');
+  assert.equal(group('new_home').values.at(-1), 'false');
+  assert.ok(!v.facts.some((f) => f.key === 'dt'), 'a date is not a page title');
+  assert.deepEqual(v.trackers.map((t) => t.name).sort(), ['Amplitude', 'Firebase Remote Config', 'GrowthBook', 'events.social.test']);
+  assert.deepEqual(v.trackers.find((t) => t.name === 'Amplitude').events, ['Viewed Shoes']);
+  assert.deepEqual(v.facts.map((f) => [f.kind, f.key, f.value]), [['Your device', 'device_model', 'Pixel 7'], ['Where you are', 'country', 'US']]);
+  assert.deepEqual(v.scores.map((s) => [s.key, s.last]), [['churn_risk', 0.82]]);
+  assert.deepEqual(v.locked, [{ host: 'api.bank.test', name: 'api.bank.test', times: 2 }]);
+  assert.equal(v.feed.length, 6);
+  assert.match(summary({ kind: 'app', view: v }).join(' '), /4 services recorded or received data.*could not read traffic to 1 server/);
+});
+
+test('reads the phone screen from bytes in any sized pieces', () => {
+  const head = Buffer.alloc(13);
+  head.write('h264', 1);
+  head.writeUInt32BE(720, 5);
+  head.writeUInt32BE(1440, 9);
+  const packet = (flags, data) => { const b = Buffer.alloc(12); b.writeBigUInt64BE(flags); b.writeUInt32BE(data.length, 8); return Buffer.concat([b, Buffer.from(data)]); };
+  const stream = Buffer.concat([head, packet(1n << 63n, [1, 2]), packet((1n << 62n) | 5n, [3]), packet(9n, [4, 5, 6])]);
+  for (const piece of [1, 7, stream.length]) {
+    const seen = [];
+    const read = scrcpy.videoReader({ onSize: (s) => seen.push(s), onPacket: ({ config, key, data }) => seen.push([config, key, ...data]) });
+    for (let i = 0; i < stream.length; i += piece) read(stream.subarray(i, i + piece));
+    assert.deepEqual(seen, [{ width: 720, height: 1440 }, [true, false, 1, 2], [false, true, 3], [false, false, 4, 5, 6]]);
+  }
+  const tap = scrcpy.touch('down', { x: 0.5, y: 0.25 }, { width: 720, height: 1440 });
+  assert.deepEqual([tap.length, tap[0], tap[1], tap.readInt32BE(10), tap.readInt32BE(14), tap.readUInt16BE(18), tap.readUInt16BE(20)], [32, 2, 0, 360, 360, 720, 1440]);
 });

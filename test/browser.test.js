@@ -110,16 +110,16 @@ test('the web app scans, reports, reads recordings and deletes', { timeout: 120_
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('dialog', (d) => d.accept());
-  await page.goto(appUrl);
+  await page.goto(`${appUrl}#compare`);
   const scanButton = page.getByRole('button', { name: 'Scan', exact: true });
-  await page.getByLabel('Website address').fill('file:///etc/passwd');
+  await page.locator('#compare').getByLabel('Website address').fill('file:///etc/passwd');
   await scanButton.click();
   await page.getByText('Genie only opens http and https').waitFor();
 
   await page.getByRole('link', { name: 'See an example report' }).click();
   await page.getByRole('heading', { name: 'Lantern Lane' }).waitFor();
 
-  await page.getByLabel('Website address').fill(shopUrl);
+  await page.locator('#compare').getByLabel('Website address').fill(shopUrl);
   await page.getByLabel(/Quick look/).check();
   await scanButton.click();
   await page.getByText('Keep this page open').waitFor();
@@ -146,11 +146,11 @@ test('the web app asks for the access code only when it is needed', { timeout: 3
   const context = await browser.newContext();
   try {
     const page = await context.newPage();
-    await page.goto(appUrl, { waitUntil: 'networkidle' });
+    await page.goto(`${appUrl}#compare`, { waitUntil: 'networkidle' });
     const code = page.getByLabel('Genie access code');
     const scanButton = page.getByRole('button', { name: 'Scan', exact: true });
     assert.equal(await code.isVisible(), false);
-    await page.getByLabel('Website address').fill('file:///etc/passwd');
+    await page.locator('#compare').getByLabel('Website address').fill('file:///etc/passwd');
     await scanButton.click();
     await page.getByText('Enter your Genie access code').waitFor();
     await code.fill('wrong');
@@ -163,4 +163,37 @@ test('the web app asks for the access code only when it is needed', { timeout: 3
     delete process.env.GENIE_ACCESS_CODE;
     await context.close();
   }
+});
+
+
+test('the live sandbox shows the groups while you browse and makes a PDF', { timeout: 90_000 }, async () => {
+  const page = await browser.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  const requests = async () => Number(await page.locator('#part-feed h2 span').textContent());
+  await page.goto(appUrl);
+  await page.locator('#live').getByLabel('Website address').fill(shopUrl);
+  await page.getByRole('button', { name: 'Open', exact: true }).click();
+  await page.locator('#part-groups').getByText('new_shopper').waitFor();
+  await page.locator('#stage:not(.blank)').waitFor();
+
+  // The shop loads more products as you scroll.
+  const before = await requests();
+  await page.locator('#screen').hover();
+  for (let i = 0; i < 12; i++) { await page.mouse.wheel(0, 900); await page.waitForTimeout(250); }
+  await page.waitForFunction((n) => Number(document.querySelector('#part-feed h2 span').textContent) > n, before);
+
+  // A reload brings the same session back.
+  await page.reload();
+  await page.locator('#part-groups').getByText('new_shopper').waitFor();
+  assert.ok(await requests() > before);
+
+  await page.getByRole('button', { name: 'End session' }).click();
+  await page.getByText('You ended the session.').waitFor();
+  const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download PDF report' }).click()]);
+  assert.match(file.suggestedFilename(), /^genie-lantern-lane.*\.pdf$/);
+  assert.equal((await readFile(await file.path())).subarray(0, 5).toString(), '%PDF-');
+  await page.getByRole('button', { name: 'Start another' }).click();
+  await page.getByRole('heading', { name: 'Use a site or app' }).waitFor();
+  assert.deepEqual(errors, []);
 });
